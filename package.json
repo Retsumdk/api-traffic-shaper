@@ -3,12 +3,51 @@
   "description": "Intelligent API traffic shaping with adaptive rate limiting and back-pressure",
   "version": "1.0.0",
   "type": "module",
-  "scripts": {
-    "test": "bun test",
-    "build": "tsc"
+  "license": "MIT",
+  "keywords": [
+    "rate-limiting",
+    "token-bucket",
+    "aimd",
+    "back-pressure",
+    "traffic-shaping",
+    "retry",
+    "typescript",
+    "zero-dependency"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Retsumdk/api-traffic-shaper.git"
   },
-  "dependencies": {
-    "commander": "^11.1.0"
+  "homepage": "https://github.com/Retsumdk/api-traffic-shaper#readme",
+  "bugs": {
+    "url": "https://github.com/Retsumdk/api-traffic-shaper/issues"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "traffic-shaper": "./src/cli.ts"
+  },
+  "engines": {
+    "bun": ">=1.0.0",
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "tsc --noEmit && bun test"
   },
   "devDependencies": {
     "bun-types": "^1.0.0",

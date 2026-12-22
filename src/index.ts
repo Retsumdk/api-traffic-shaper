@@ -1,53 +1,39 @@
-#!/usr/bin/env bun
 /**
- * api-traffic-shaper - Intelligent API traffic shaping with adaptive rate limiting and back-pressure
- * Built by Retsumdk
+ * api-traffic-shaper — the library entry point.
+ *
+ * Everything that can be used is exported from here; `shaper.ts` holds the
+ * implementation and nothing else. The CLI in `cli.ts` is a caller of this
+ * module, not a second copy of it.
+ *
+ *   import { TrafficShaper } from "api-traffic-shaper";
+ *
+ *   const shaper = new TrafficShaper({ capacity: 8, refillPerSecond: 4 });
+ *   const slot = shaper.tryAcquire(1, Date.now());
+ *   if (!slot.ok) await sleep(slot.waitMs);
  */
 
-import { Command } from "commander";
-import { existsSync, readFileSync } from "fs";
-import { join } from "path";
+export {
+  TrafficShaper,
+  OverloadedError,
+  sleep,
+} from "./shaper";
 
-interface Config {
-  apiKey?: string;
-  baseUrl: string;
-  timeout: number;
-  retries: number;
-}
+export type { ShaperOptions, AcquireResult, ShaperStats } from "./shaper";
 
-const DEFAULTS: Config = {
-  baseUrl: "https://api.example.com",
-  timeout: 30000,
-  retries: 3,
-};
+/** The released version, kept in step with `package.json`. */
+export const VERSION = "1.0.0";
 
-function loadConfig(): Config {
-  const cfgPath = join(process.cwd(), "config.json");
-  if (existsSync(cfgPath)) {
-    try {
-      return { ...DEFAULTS, ...JSON.parse(readFileSync(cfgPath, "utf-8")) };
-    } catch { /* ignore */ }
-  }
-  return { ...DEFAULTS };
-}
+import { TrafficShaper } from "./shaper";
+import type { ShaperOptions } from "./shaper";
 
-const name = "api-traffic-shaper";
-
-async function main(cfg: Config) {
-  console.log(`[${name}] Connected to ${cfg.baseUrl}`);
-  console.log(`[${name}] Timeout: ${cfg.timeout}ms | Retries: ${cfg.retries}`);
-  // TODO: implement your logic here
-  console.log(`[${name}] Done.`);
-}
-
-const program = new Command();
-program.name("api-traffic-shaper").description("Intelligent API traffic shaping with adaptive rate limiting and back-pressure").version("1.0.0")
-  .option("-c, --config <path>", "Config file path", "config.json")
-  .option("-v, --verbose", "Verbose mode")
-  .action(async (opts) => {
-    const cfg = loadConfig();
-    if (opts.verbose) console.log("Verbose mode on");
-    try { await main(cfg); }
-    catch (e) { console.error(`Error: ${e}`); process.exit(1); }
+/**
+ * A shaper with the defaults spelled out once, for the common case: a small
+ * burst, a modest sustained rate, and back-pressure instead of a growing queue.
+ */
+export function createShaper(options: Partial<ShaperOptions> & { refillPerSecond: number }): TrafficShaper {
+  return new TrafficShaper({
+    capacity: Math.max(1, Math.ceil(options.refillPerSecond)),
+    queueDepth: 64,
+    ...options,
   });
-program.parse(process.argv);
+}

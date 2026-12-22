@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: typecheck and test (bun ${{ matrix.bun }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bun: ["1.1", "1.2"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ matrix.bun }}
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: typecheck
+        run: bunx tsc --noEmit
+
+      - name: test
+        run: bun test
+
+      - name: build
+        run: bun run build
+
+      - name: the package entry point is the one that ships
+        run: |
+          bun -e 'import("./src/index.ts").then((m) => {
+            if (typeof m.TrafficShaper !== "function") throw new Error("TrafficShaper is not exported");
+            if (typeof m.createShaper !== "function") throw new Error("createShaper is not exported");
+            console.log("entry point exports", Object.keys(m).length, "names");
+          })'
